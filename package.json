@@ -13,6 +13,10 @@
     "linkify-plugin-hashtag": "4.4.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1"
+    "playwright": "1.66.1"
+  },
+  "scripts": {
+    "check:vendor": "node scripts/sync-vendor.mjs",
+    "test:browser": "node --test test/browser.test.mjs"
   }
 }

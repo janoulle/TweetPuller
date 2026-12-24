@@ -43,3 +43,19 @@ request mocked or blocked. Test screenshots and videos may show only those
 fixtures. No owner browser, account session, private record or real token enters
 the hosted validation. Run `node scripts/sync-vendor.mjs` to verify the copied
 MIT distributions; use `--write` only after an intentional locked update.
+
+
+### Hosted user stories
+
+The flow under test is: extension options -> save/reload/erase -> persisted
+settings and visible feedback; popup -> mocked public tweets -> literal text
+and safe links; provider failure -> clear error -> successful synthetic retry.
+Hosted Chromium loads the unchanged production Manifest V3 extension. Desktop
+and narrow popup viewports exercise these stories. All external HTTP requests
+are mocked or blocked and WebSockets are blocked. A fresh temporary profile
+contains only synthetic preferences and a fake credential. No live account or
+data is used. Screenshots are ordinary synthetic CI test evidence within this
+repository's audience; they are not recordings of an owner browser session.
+The dedicated Browser plugin is not exposed in this task; hosted Playwright
+keeps validation off the owner's computer. Live provider/backend readiness and
+installation on the owner's browser remain separate and unverified.
