@@ -12,3 +12,34 @@ first 10 - 40 tweets for a given twitter user. Currently at version 0.7, the ext
 ##Problems?
 Tweet me (@janetalkstech) with any problems. This is very much a learning experience so bear with me. :)
 
+
+
+## Security and current validation
+
+The security PR removes unused copied jQuery and Bootstrap JavaScript while
+keeping the existing stylesheet. Linkify 4.4.0's DOM interface preserves URL,
+mention and hashtag links without turning tweet text into HTML. It is MIT
+licensed, has no runtime dependencies, and avoids a custom link parser.
+Autolinker was considered; its string/HTML interface is less direct for this
+text-node workflow. License copies stay beside the pinned browser files.
+
+The Manifest V3 source uses local scripts, narrower HTTPS-only host permissions,
+no third-party analytics and no unlimited-storage request. Tokens remain only
+in page memory, never logs or new persistent storage. Existing stored token
+values are neither read nor deleted automatically. Settings and tweet content
+are rendered as text. Remote images are limited to official HTTPS media hosts.
+
+The historical token host currently returns NXDOMAIN in both host and public
+DNS checks. No response body or real token was retrieved. Live Twitter/X API,
+backend authorization, costs and deployment remain unverified and require a
+separate provider decision before real use. Tests must stub all token/API/media
+requests and use synthetic records. Source cleanup is not a live-service or
+extension-installation claim. No service, credential or browser permission on
+the owner's computer has changed.
+
+Use Node 26.15.1 and the locked npm graph for hosted checks. Do not run a live
+provider call just to test the source. Hosted browser checks must use fresh synthetic-only contexts with every external
+request mocked or blocked. Test screenshots and videos may show only those
+fixtures. No owner browser, account session, private record or real token enters
+the hosted validation. Run `node scripts/sync-vendor.mjs` to verify the copied
+MIT distributions; use `--write` only after an intentional locked update.
