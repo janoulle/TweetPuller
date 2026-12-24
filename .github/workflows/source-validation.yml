@@ -20,13 +20,6 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: test "$(node --version)" = "v$(cat .nvmrc)"
-      - name: Resolve a lock candidate without running hooks
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Preserve candidate for review
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: application-lock-candidate
-          path: package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/sync-vendor.mjs
       - run: node --check js/tweets.js

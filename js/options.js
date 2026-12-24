@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     status.style.display = 'block';
   });
   document.getElementById('erase').addEventListener('click', () => {
-    for (const key of ['twitter_username', 'tweet_size', 'images_on']) localStorage.removeItem(key);
+    for (const key of ['twitter_username', 'tweet_size', 'images_on', 'tweetpuller_bearer']) localStorage.removeItem(key);
     username.value = '';
     count.value = '10';
     images.checked = true;

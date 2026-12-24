@@ -2,6 +2,7 @@
 
 (() => {
   // The existing provider must be reviewed separately before any live use.
+  class ServiceError extends Error {}
   const tokenEndpoint = 'https://apps.janeullah.com/tweetpuller/getToken.php';
   let tokenPromise;
   let active;
@@ -15,9 +16,9 @@
     if (!tokenPromise) {
       tokenPromise = fetch(tokenEndpoint, { credentials: 'omit', redirect: 'error', signal })
         .then(async response => {
-          if (!response.ok) throw new Error('The secure token provider is unavailable.');
+          if (!response.ok) throw new ServiceError('The secure token provider is unavailable.');
           const data = await response.json();
-          if (typeof data.access_token !== 'string' || !data.access_token) throw new Error('The token provider returned an invalid response.');
+          if (typeof data.access_token !== 'string' || !data.access_token) throw new ServiceError('The token provider returned an invalid response.');
           return data.access_token;
         }).catch(error => { tokenPromise = undefined; throw error; });
     }
@@ -56,7 +57,7 @@
   }
 
   function render(tweets, name) {
-    if (!Array.isArray(tweets)) throw new Error('The tweet service returned an invalid response.');
+    if (!Array.isArray(tweets)) throw new ServiceError('The tweet service returned an invalid response.');
     heading(byId('titleTweet'), name);
     const list = document.createElement('ul');
     list.className = 'tweets';
@@ -106,16 +107,16 @@
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           tokenPromise = undefined;
-          throw new Error('The request is not authorized. Only authorized public tweets can be displayed.');
+          throw new ServiceError('The request is not authorized. Only authorized public tweets can be displayed.');
         }
-        throw new Error(response.status === 404 ? 'This Twitter account could not be found.' : 'The tweet service is unavailable.');
+        throw new ServiceError(response.status === 404 ? 'This Twitter account could not be found.' : 'The tweet service is unavailable.');
       }
       const tweets = await response.json();
       if (active !== controller) return;
       currentUsername = name;
       render(tweets, name);
     } catch (error) {
-      if (error.name !== 'AbortError') message(error instanceof TypeError ? 'The secure provider could not be reached. Live service setup must be reviewed.' : error.message);
+      if (error.name !== 'AbortError') message(error instanceof ServiceError ? error.message : 'The secure provider could not be reached or returned invalid data. Live service setup must be reviewed.');
     } finally {
       if (active === controller) { active = undefined; byId('submit').disabled = false; }
     }

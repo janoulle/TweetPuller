@@ -26,7 +26,8 @@ text-node workflow. License copies stay beside the pinned browser files.
 The Manifest V3 source uses local scripts, narrower HTTPS-only host permissions,
 no third-party analytics and no unlimited-storage request. Tokens remain only
 in page memory, never logs or new persistent storage. Existing stored token
-values are neither read nor deleted automatically. Settings and tweet content
+values are not read or deleted automatically. The explicit Erase action removes
+the legacy token cache along with saved settings. Settings and tweet content
 are rendered as text. Remote images are limited to official HTTPS media hosts.
 
 The historical token host currently returns NXDOMAIN in both host and public
@@ -59,3 +60,10 @@ repository's audience; they are not recordings of an owner browser session.
 The dedicated Browser plugin is not exposed in this task; hosted Playwright
 keeps validation off the owner's computer. Live provider/backend readiness and
 installation on the owner's browser remain separate and unverified.
+
+
+The Linux runner could not initialize Chromium's sandbox. Browser validation
+uses a standard GitHub-hosted macOS runner with the sandbox enabled; it never
+runs on the owner's Mac. This job is gated to the public repository so a future
+visibility change cannot start paid macOS compute silently. The application and
+tool locks are committed and temporary dependency-resolution steps are removed.

@@ -7,7 +7,9 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    # Standard hosted compute is free for this public repository.
+    if: github.event.repository.private == false
+    runs-on: macos-15
     timeout-minutes: 15
     env:
       npm_config_ignore_scripts: 'true'
@@ -19,7 +21,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install the pinned browser only on this disposable runner
         run: node node_modules/playwright/cli.js install --with-deps chromium
