@@ -1,8 +1,6 @@
 <html>
     <head><title>TweetPuller Options</title>
     <link href="css/bootstrap.min.css" rel="stylesheet" media="screen" />
-    <script src="js/jquery-1.10.2.min.js"></script>
-    <script src="js/bootstrap.min.js"></script>
     <script src="js/options.js"></script>
 </head>
 <body>
@@ -13,8 +11,8 @@
     <fieldset>
         <h2>Settings for TweetPuller</h2>
             <div id="notices" class="alert alert-info">Please enter the twitter username and tweet count you want stored to your computer and click "Save". Images are displayed by default so turn them off here if you so desire. To erase *ALL* values, simply click the "Erase" button. Otherwise, simply re-save this form with updated information.</div>
-            <div id="status" class="alert alert-info" style="display: none"></div>
-            <div id="errordiv" class="alert alert-error" style="display: none">
+            <div role="status" aria-live="polite" id="status" class="alert alert-info" style="display: none"></div>
+            <div role="alert" id="errordiv" class="alert alert-error" style="display: none">
             </div>
           <div class="control-group">
             <label class="control-label" for="username">Twitter Username</label>

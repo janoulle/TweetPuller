@@ -1,96 +1,38 @@
-//Create and attach event listeners
-document.addEventListener('DOMContentLoaded', function () {
-    var note = document.getElementById('notices');
-    note.appendChild(document.createElement('br'));
-    var para = document.createElement('p');
-    para.setAttribute('class','text-success');
-    para.innerHTML = 'Current username stored: <strong>' + localStorage["twitter_username"] + '</strong> Current tweet size: <strong>' + localStorage["tweet_size"] + '</strong> Images On: <strong>' + localStorage["images_on"] + '</strong>';
-    note.appendChild(para);
-	document.getElementById('controlBtns').addEventListener('click',function(e){
-	    if (e.target.nodeName == "BUTTON" || e.target.nodeName == "INPUT" ){
-            if (e.target.id == "save"){
-		        save_options();
-            }
-            else if (e.target.id == "erase"){
-                erase_options();
-            }
-        }
+'use strict';
 
-	});
+document.addEventListener('DOMContentLoaded', () => {
+  const username = document.getElementById('username');
+  const count = document.getElementById('tweetsize');
+  const images = document.getElementById('imagesOn');
+  const status = document.getElementById('status');
+  const errors = document.getElementById('errordiv');
+  username.value = localStorage.getItem('twitter_username') || '';
+  count.value = localStorage.getItem('tweet_size') || '10';
+  images.checked = localStorage.getItem('images_on') !== 'false';
+  const current = document.createElement('p');
+  current.className = 'text-success';
+  current.textContent = 'Current username stored: ' + (username.value || 'not saved') +
+    '. Current tweet count: ' + count.value + '. Images on: ' + images.checked + '.';
+  document.getElementById('notices').append(current);
+
+  document.getElementById('save').addEventListener('click', () => {
+    const value = Number(count.value);
+    const validCount = Number.isInteger(value) && value >= 1 && value <= 40;
+    localStorage.setItem('twitter_username', username.value.trim() || 'twitterapi');
+    localStorage.setItem('tweet_size', String(validCount ? value : 10));
+    localStorage.setItem('images_on', String(images.checked));
+    errors.textContent = validCount ? '' : 'Tweet count must be a whole number from 1 to 40. Saved the default of 10.';
+    errors.style.display = validCount ? 'none' : 'block';
+    status.textContent = 'Options saved.';
+    status.style.display = 'block';
+  });
+  document.getElementById('erase').addEventListener('click', () => {
+    for (const key of ['twitter_username', 'tweet_size', 'images_on', 'tweetpuller_bearer']) localStorage.removeItem(key);
+    username.value = '';
+    count.value = '10';
+    images.checked = true;
+    errors.style.display = 'none';
+    status.textContent = 'Stored options removed.';
+    status.style.display = 'block';
+  });
 });
-
-// Saves options to localStorage.
-function save_options() {
-  var input = document.getElementById('username');
-  var tweetsize = document.getElementById('tweetsize');
-  var err = document.getElementById('errordiv');
-  var msg = document.createTextNode('text');
-  var msg2 = document.createTextNode('text');
-  var breaker = document.createElement('br');
-  var username = input.value;
-  var sizeval = tweetsize.value;
-  var img = document.getElementById('imagesOn');
-  localStorage["images_on"] = img.checked;
-  //Making sure username field is not empty
-  if (username.length > 0){
-    localStorage["twitter_username"] = username;
-  }
-  else{
-    localStorage["twitter_username"] = "twitterapi";  
-    msg.nodeValue = "Defaulting to @twitterapi due to invalid response.";
-    err.appendChild(msg);
-    err.appendChild(breaker);
-    err.setAttribute("style","display: all;");
-  }
-  //Making sure tweet count is in the range [1,40]
-  if (sizeval > 0 && sizeval <= 40){
-    localStorage["tweet_size"] = sizeval;
-  }
-  else{
-    localStorage["tweet_size"] = 10;
-    msg2.nodeValue = "Defaulting to tweet size of 10 due to invalid value entered.";
-    err.appendChild(msg2);
-    err.setAttribute("style","display: all;"); 
-  }
-  setTimeout(function() {
-    err.setAttribute("style","display: none;");
-    err.innerHTML = '';
-    }, 2000);  
-
-  // Update status to let user know options were saved.
-  var status = document.getElementById("status");
-  status.innerHTML = "Options Saved.";
-  status.setAttribute("style","display: all;"); 
-  setTimeout(function() {
-    status.setAttribute("style","display: none;");
-    status.innerHTML = "";
-  }, 1500);
-}
-
-// Restores select box state to saved value from localStorage.
-function restore_options() {
-  var username = localStorage["twitter_username"];
-  var size = localStorage["tweet_size"];
-  var imagesOn = localStorage["images_on"]
-  if (!username || !size || !imagesOn){
-    return;
-  }
-  localStorage["twitter_username"] = username;
-  localStorage["tweet_size"] = tweetsize;
-  localStorage["images_on"] = imagesOn;
-}
-
-function erase_options(){
-    var status = document.getElementById("status");
-    localStorage.removeItem("twitter_username");
-    localStorage.removeItem("tweet_size");
-    localStorage.removeItem("images_on");
-    status.innerHTML = "Stored options removed.";
-    status.setAttribute("style","display: all;");
-    setTimeout(function() {
-        status.setAttribute("style","display: none;");    
-        status.innerHTML = "";
-        location.reload();
-    }, 2000);
-}
-

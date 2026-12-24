@@ -1,316 +1,156 @@
-//https://api.twitter.com/1/statuses/user_timeline.json?include_entities=true&include_rts=true&screen_name=dawgtransit&count=20
+'use strict';
 
-var result;
-var username; 
-var req;
-var tweetdiv;
-var username;
-var date;
-var tweet;
-var pwrapper;
-var datewrapper;
-var contentattribute;
-var dateattribute;
-var user;
-var breaker;
-var link;
-var tweets;
-var outer;
-var rbn;
-var rbnExtra;
-var divTweet;
-var formDiv;
-var notice;
-var info;
-var rst;
-var yesBtn;
-var noBtn;
-var clearBtn;
-var noClick = false;
-var token = false;
+(() => {
+  // The existing provider must be reviewed separately before any live use.
+  class ServiceError extends Error {}
+  const tokenEndpoint = 'https://apps.janeullah.com/tweetpuller/getToken.php';
+  let tokenPromise;
+  let active;
+  const byId = id => document.getElementById(id);
+  const show = (id, visible) => { byId(id).style.display = visible ? 'block' : 'none'; };
+  const message = text => { byId('errordiv').textContent = text; show('errordiv', true); };
 
-document.addEventListener('DOMContentLoaded', function () {
-	document.getElementById('displayWindow').addEventListener('click',function(e){
-		//Condition is true if a button was clicked.
-		//All caps is essential
-		if (e.target.nodeName == "BUTTON" || e.target.nodeName == "INPUT" ){
-			if (e.target.id == "submit"){
-				submitForm();
-			}
-			else if (e.target.id == "yes"){
-				yesClicked();
-			}
-			else if (e.target.id == "no"){
-				noClicked();
-			}
-		}	
-	});
-	document.getElementById('navigation').addEventListener('click',function(e){
-		if (e.target.id == "clear"){
-			clearForm();
-		}
-		else if (e.target.id == "about"){
-			aboutClicked();
-		}
-		/*else if (e.target.id == "signin"){
-			authTwitter();
-		}*/	
-	});
-	document.getElementById('displayWindow').addEventListener('keypress',function(e){
-	    if (e.which == 13){
-	        //Prevent the page from refreshing
-	        e.preventDefault();
-	    	console.log(e);
-	    }	
-	});
-});
-
-//About the writer
-function aboutClicked(){
-	var notice = document.getElementById('notices');
-	notice.setAttribute("style","display: all;");
-	notice.innerHTML = "<p class=\"alert alert-success\">TweetPuller is written by Jane Ullah. "
-						+ "Visit <a target=_blank href=http://janeullah.com title='Jane Ullah's personal website for more information.'>my site</a>"
-						+ " and of course, follow me on <a href=\"https://twitter.com/janetalkstech\" title=\"You should follow me on Twitter!\">@janetalkstech</a>! :) ";
-	setTimeout(function() {	
-	notice.setAttribute("style","display: none;");
-	notice.innerHTML = "<p class=lead>Tweets for <a target=_blank href=http://twitter.com/" + username + ">" + username + "</a></p>";}, 10500);
-	
-	
-}
-
-/*function authTwitter(){
-	console.log("Clicked Signin");
-}*/
-
-//Submit the form. Include more useful error feedback
-function submitForm(){
-    result = document.getElementById('username');
-    if (username){
-        openConnection();
+  async function bearerToken(signal) {
+    // Do not read, persist, delete or log a legacy stored token.
+    if (!tokenPromise) {
+      tokenPromise = fetch(tokenEndpoint, { credentials: 'omit', redirect: 'error', signal })
+        .then(async response => {
+          if (!response.ok) throw new ServiceError('The secure token provider is unavailable.');
+          const data = await response.json();
+          if (typeof data.access_token !== 'string' || !data.access_token) throw new ServiceError('The token provider returned an invalid response.');
+          return data.access_token;
+        }).catch(error => { tokenPromise = undefined; throw error; });
     }
-    else if (result.value.length > 0 || typeof(username) != 'undefined'){
-        username = result.value;
-        // If there's a username already, just load the connection.
-        openConnection();
-    }
-    else{
-        error = document.getElementById('errordiv');
-        error.setAttribute("style","display: all;");
-        error.innerHTML = '<p class="alert alert-error">You didn\'t enter a username. Please do so before submitting this form.';
-        setTimeout(function() {
-            error.setAttribute("style","display: none;");
-            error.innerHTML = '';
-        }, 3000);
-    }
-}
+    return tokenPromise;
+  }
 
-//Clear the tweets and open up the submit form again or saved options setting
-function clearForm(){
-    divTweet = document.getElementById('tweetdiv');
-    formDiv = document.getElementById('formdiv');
-    notice = document.getElementById('notices');
-    title = document.getElementById('titleTweet');
-    info  = document.getElementById('infodiv');    
-    username = '';
-    notice.innerHTML = '';
-    title.innerHTML = '';
-    divTweet.innerHTML = '';
-    usr = localStorage["twitter_username"];
-    toggleDivs(usr);
-}
+  function heading(container, name) {
+    const p = document.createElement('p');
+    p.className = 'lead';
+    p.append(document.createTextNode('Tweets for '));
+    const link = document.createElement('a');
+    link.href = 'https://twitter.com/' + encodeURIComponent(name);
+    link.textContent = name;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    p.append(link);
+    container.replaceChildren(p);
+  }
 
-//Displays info alerts on or off.
-function toggleDivs(status){
-    document.getElementsByClassName('control-group')[0].setAttribute("style","display: all;");
-    //Status == usr which will be true if a stored user has been detected.
-    if (status){
-        info.setAttribute("style","display: all;");
-        formDiv.setAttribute("style","display: none;");        
-    }
-    else {
-        info.setAttribute("style","display: none;");
-        formDiv.setAttribute("style","display: all;");
-    }
-}
+  function imageFor(tweet) {
+    const media = tweet.entities && tweet.entities.media && tweet.entities.media[0];
+    if (!media) return null;
+    try {
+      const url = new URL(media.media_url_https || media.media_url);
+      if (url.protocol !== 'https:' || !['pbs.twimg.com', 'abs.twimg.com'].includes(url.hostname)) return null;
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const image = document.createElement('img');
+      image.src = url.href;
+      image.alt = 'Tweet image';
+      link.append(image);
+      return link;
+    } catch { return null; }
+  }
 
-//Clicking the yes in response to the "Saved Options" options
-function yesClicked(){
-    username = localStorage["twitter_username"];
-    info.setAttribute("style","display: none");
-    submitForm();
-}
-
-//Clicking no in response to "Saved Options"
-function noClicked(){
-    noClick = true;
-    username = '';
-    info.setAttribute("style","display: none;");
-    formDiv.setAttribute("style","display:all;");
-}
-
-
-
-//Get the bearer token. Currently stashing it in localstorage 
-//once retrieved
-function getBearerToken(){
-	var data;
-	token = localStorage['tweetpuller_bearer'];
-	if (token){
-		console.log('Retrieved from localStorage.');
-		return token;
-	}else{
-		//var uri = 'http://apps.janeullah.com/tweetpuller/getToken.php';
-		//var xhr = createCORSRequest('GET',uri);
-		$.get('http://apps.janeullah.com/tweetpuller/getToken.php',function(result){
-			//console.log(result);
-			data = JSON.parse(result);
-			if (data === false){
-				console.log("Did not successfully retrieve the bearer token.");
-			}else{
-				token = data.access_token;
-				localStorage.setItem('tweetpuller_bearer',token);
-			}
-		});
-		return token;
-	}
-}
-
-//Get the Twitter JSON feed
-function openConnection(){
-	var tweetcount = localStorage["tweet_size"];
-	if (!tweetcount || typeof(tweetcount) === 'undefined'){
-		tweetcount = 10;
-	}
-	var tok = getBearerToken();
-	console.log("Token: " + tok);
-	if (tok !== false){
-	    req = new XMLHttpRequest();
-	    var url = "https://api.twitter.com/1.1/statuses/user_timeline.json?" +
-        		  "count=" + tweetcount +
-                  "&screen_name=" + username;
-	    req.open("GET",url,true);
-	    //https://developer.mozilla.org/en-US/docs/Web/API/window.btoa?redirectlocale=en-US&redirectslug=DOM%2Fwindow.btoa
-	    req.setRequestHeader("Authorization","Bearer " + tok);
-	    req.onload = showTweets;
-	    req.send(null);
-	}else{
-		var error = document.getElementById('errordiv');
-        error.innerHTML = 'This request was not authenticated properly. Please try again later.';
-	}
-}
-
-//Return a linked image node.
-function getImg(text){
-    try{
-        //Get the relevant block of data
-        var med = text.entities.media;
-        var alink;
-        if (typeof(med) != 'undefined'){
-            //Get the image URL
-            var mediaurl = text.entities.media[0].media_url;
-            alink = document.createElement("a");
-            alink.href = mediaurl;
-            alink.title = mediaurl;
-            alink.target = '_blank';
-            var img = document.createElement("img");
-            img.src = mediaurl;               
-            alink.appendChild(img);
+  function render(tweets, name) {
+    if (!Array.isArray(tweets)) throw new ServiceError('The tweet service returned an invalid response.');
+    heading(byId('titleTweet'), name);
+    const list = document.createElement('ul');
+    list.className = 'tweets';
+    for (const tweet of tweets) {
+      if (!tweet || typeof tweet.text !== 'string') continue;
+      const item = document.createElement('li');
+      item.textContent = tweet.text;
+      linkifyElement(item, {
+        defaultProtocol: 'https', target: '_blank', rel: 'noopener noreferrer',
+        validate: { url: value => /^https?:\/\//i.test(value), email: false },
+        formatHref: {
+          mention: href => 'https://twitter.com' + href,
+          hashtag: href => 'https://twitter.com/hashtag/' + encodeURIComponent(href.replace(/^#/, ''))
         }
-        return alink;
-    } 
-    catch(e){
-        console.log(e);
+      }, document);
+      if (localStorage.getItem('images_on') !== 'false') {
+        const image = imageFor(tweet);
+        if (image) item.append(document.createElement('br'), image);
+      }
+      const date = document.createElement('em');
+      date.className = 'date';
+      date.textContent = formatDate(String(tweet.created_at || ''));
+      item.append(document.createElement('br'), date);
+      list.append(item);
     }
-}
+    byId('tweetdiv').replaceChildren(list);
+    if (!list.children.length) byId('tweetdiv').textContent = 'No public tweets returned.';
+    show('formdiv', false);
+    show('infodiv', false);
+  }
 
-//Parse and display the Tweets
-function showTweets(){
-    //If a successful request was made, proceed.
-    if (req.status == 200){
-        //Hiding the form.
-        var imagesOn = localStorage["images_on"];
-        //console.log(imagesOn);
-        document.getElementsByClassName('control-group')[0].setAttribute("style","display: none;");
-        //Providing feedback to user.
-        document.getElementById('titleTweet').innerHTML = "<p class=lead>Tweets for <a target=_blank href=http://twitter.com/" + username + ">" + username + "</a></p>";
-        //Parse response and load tweets.
-        console.log("Tweets: " + tweets)
-        tweets = JSON.parse(req.responseText);
-        tweetdiv = document.getElementById("tweetdiv");
-        outer = document.createElement("ul");
-        outer.setAttribute("class","tweets");
-        //Iterate through the array
-        for (var i = 0, text; text = tweets[i]; i++){
-            //Create text nodes
-            newContent = document.createTextNode(text['text']);
-            date = document.createTextNode(text['created_at']);
-            date.nodeValue  = formatDate(date.nodeValue);
-            pwrapper = document.createElement("li");
-            breaker = document.createElement("br");
-            datewrapper = document.createElement("em");
-            //Modify date content
-            datewrapper.setAttribute("class","date");
-            datewrapper.appendChild(date);
-            //Add content to pwrapper
-            pwrapper.innerHTML = Linkify(newContent.nodeValue);
-            pwrapper.appendChild(breaker);
-            //Add images if user wants them
-            if (imagesOn === 'true'){
-                var img = getImg(text);
-                if (img){
-                    //Add node to tree if it exists             
-                    pwrapper.appendChild(img);
-                }
-            }
-            pwrapper.appendChild(breaker);
-            pwrapper.appendChild(datewrapper);
-            outer.appendChild(pwrapper);
-            //Add the pwrapper to the div
-            tweetdiv.appendChild(outer);
-            //Add the updated div to the body
-            document.body.appendChild(tweetdiv);
+  async function load(name) {
+    if (active) return;
+    name = String(name || '').trim().replace(/^@/, '');
+    if (!name) { message('Enter a Twitter username before submitting.'); return; }
+    const controller = new AbortController();
+    active = controller;
+    byId('submit').disabled = true;
+    show('errordiv', false);
+    try {
+      const token = await bearerToken(controller.signal);
+      const stored = Number(localStorage.getItem('tweet_size'));
+      const count = Number.isInteger(stored) && stored >= 1 && stored <= 40 ? stored : 10;
+      const url = new URL('https://api.twitter.com/1.1/statuses/user_timeline.json');
+      url.search = new URLSearchParams({ count: String(count), screen_name: name }).toString();
+      const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', redirect: 'error', signal: controller.signal });
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          tokenPromise = undefined;
+          throw new ServiceError('The request is not authorized. Only authorized public tweets can be displayed.');
         }
+        throw new ServiceError(response.status === 404 ? 'This Twitter account could not be found.' : 'The tweet service is unavailable.');
+      }
+      const tweets = await response.json();
+      if (active !== controller) return;
+      render(tweets, name);
+    } catch (error) {
+      if (error.name !== 'AbortError') message(error instanceof ServiceError ? error.message : 'The secure provider could not be reached or returned invalid data. Live service setup must be reviewed.');
+    } finally {
+      if (active === controller) { active = undefined; byId('submit').disabled = false; }
     }
-    //Otherwise, show an error message.
-    else{
-        var error = document.getElementById('errordiv');
-        //Private account
-        if (req.status == 401){
-            error.innerHTML = 'This twitter account appears to be private or the request was not authorized. Only public tweets can be displayed.';
-            console.log(req);
-        }
-        //No such user
-        if (req.status == 404){
-            error.innerHTML = 'This twitter account does not exist. Please check the username entered.';
-        }
-        
-        error.setAttribute("style","display: all;");
-        setTimeout(function() {
-            error.setAttribute("style","display: none;");
-            error.innerHTML = '';
-            username = '';
-        }, 2000);        
-    }
-}
+  }
 
-//Credit: http://geekswithblogs.net/Nettuce/archive/2010/03/03/javascript-twitter-linkify.aspx
-function Linkify(text) {
-    text = text.replace(/(https?:\/\/\S+)/gi, function (s) {
-        return '<a target=_blank href="' + s + '">' + s + '</a>';
+  function clear() {
+    if (active) active.abort();
+    active = undefined;
+    byId('submit').disabled = false;
+    for (const id of ['tweetdiv', 'titleTweet', 'notices']) byId(id).replaceChildren();
+    show('errordiv', false);
+    const stored = localStorage.getItem('twitter_username');
+    show('infodiv', Boolean(stored));
+    show('formdiv', !stored);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    byId('submit').addEventListener('click', () => load(byId('username').value));
+    byId('username').addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); load(byId('username').value); }
     });
-
-    text = text.replace(/(^|)@(\w+)/gi, function (s) {
-        return '<a target=_blank href="http://twitter.com/' + s + '">' + s + '</a>';
+    byId('gettingInput').addEventListener('submit', event => event.preventDefault());
+    byId('clear').addEventListener('click', event => { event.preventDefault(); clear(); });
+    byId('yes').addEventListener('click', () => load(localStorage.getItem('twitter_username')));
+    byId('no').addEventListener('click', () => { show('infodiv', false); show('formdiv', true); });
+    byId('about').addEventListener('click', event => {
+      event.preventDefault();
+      const p = document.createElement('p');
+      p.className = 'alert alert-success';
+      p.textContent = 'TweetPuller is written by Jane Ullah. Only public tweets are supported.';
+      byId('notices').replaceChildren(p);
+      show('notices', true);
     });
+    clear();
+  });
 
-    text = text.replace(/(^|)#(\w+)/gi, function (s) {
-        return '<a target=_blank href="http://search.twitter.com/search?q=' + s.replace(/#/,'%23') + '">' + s + '</a>';
-     });
-    return text;
-}
-
-//Credit: http://www.queness.com/post/8567/create-a-dead-simple-twitter-feed-with-jquery
 function formatDate(dateString) {
         var rightNow = new Date();
         var then = new Date(dateString);
@@ -367,20 +207,4 @@ function formatDate(dateString) {
     } // timeAgo()
   
 
-/* Google Analytics Tracking*/
-var _gaq = _gaq || [];
-_gaq.push(['_setAccount', 'UA-23444397-1']);
-_gaq.push(['_trackPageview']);
-
-(function() {
-  var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
-  ga.src = 'https://ssl.google-analytics.com/ga.js';
-  var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
 })();
-
-/* Tracking Button Clicks */
-function trackButton(e) {
-    _gaq.push(['_trackEvent', e.target.id, 'clicked']);
-};
-
-
