@@ -6,7 +6,6 @@
   const tokenEndpoint = 'https://apps.janeullah.com/tweetpuller/getToken.php';
   let tokenPromise;
   let active;
-  let currentUsername = '';
   const byId = id => document.getElementById(id);
   const show = (id, visible) => { byId(id).style.display = visible ? 'block' : 'none'; };
   const message = text => { byId('errordiv').textContent = text; show('errordiv', true); };
@@ -113,7 +112,6 @@
       }
       const tweets = await response.json();
       if (active !== controller) return;
-      currentUsername = name;
       render(tweets, name);
     } catch (error) {
       if (error.name !== 'AbortError') message(error instanceof ServiceError ? error.message : 'The secure provider could not be reached or returned invalid data. Live service setup must be reviewed.');
@@ -126,7 +124,6 @@
     if (active) active.abort();
     active = undefined;
     byId('submit').disabled = false;
-    currentUsername = '';
     for (const id of ['tweetdiv', 'titleTweet', 'notices']) byId(id).replaceChildren();
     show('errordiv', false);
     const stored = localStorage.getItem('twitter_username');

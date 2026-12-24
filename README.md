@@ -1,4 +1,11 @@
-##TweetPuller
+## TweetPuller
+
+This source contains the Manifest V3 security update (version 0.8). It has not
+been installed or released to the Chrome Web Store by this change. Live provider
+setup remains unavailable and unverified. See the security and validation notes
+below before use.
+
+### Historical version 0.7 notes
 My first Chrome extension is available on the Chrome Webstore here: http://bit.ly/tweetpuller. 
 <a href="http://bit.ly/tweetpuller" title="TweetPuller by Jane Ullah">TweetPuller</a> is a simple tool to display the 
 first 10 - 40 tweets for a given twitter user. Currently at version 0.7, the extension has been updated to comply with v. 1.1 of Twitter's api and you can now view several tweets from different users in the same session, use the "Options" pages increase the default number of tweets seen and create a 'saved' user. The program should also give you helpful messages when you try to view a protected user's page or a nonexistent user's page. 
@@ -16,8 +23,9 @@ Tweet me (@janetalkstech) with any problems. This is very much a learning experi
 
 ## Security and current validation
 
-The security PR removes unused copied jQuery and Bootstrap JavaScript while
-keeping the existing stylesheet. Linkify 4.4.0's DOM interface preserves URL,
+The security change replaces the jQuery token request with native Fetch and
+removes the old copied jQuery and unused Bootstrap JavaScript. It keeps the
+existing stylesheet. Linkify 4.4.0's DOM interface preserves URL,
 mention and hashtag links without turning tweet text into HTML. It is MIT
 licensed, has no runtime dependencies, and avoids a custom link parser.
 Autolinker was considered; its string/HTML interface is less direct for this
