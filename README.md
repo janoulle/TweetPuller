@@ -67,3 +67,9 @@ uses a standard GitHub-hosted macOS runner with the sandbox enabled; it never
 runs on the owner's Mac. This job is gated to the public repository so a future
 visibility change cannot start paid macOS compute silently. The application and
 tool locks are committed and temporary dependency-resolution steps are removed.
+
+
+The browser stories also check explicit removal of the synthetic legacy cache,
+image on/off behavior, rejection of non-media hosts, saved-user Yes/No choices,
+malformed provider data and cancellation of an in-flight result. Images in test
+screenshots are synthetic colored placeholders. No real media is fetched.
